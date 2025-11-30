@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+     <meta charset="UTF-8">
+     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     <title>Smart Task Analyzer - Priority Scoring & Sorting</title>
+     <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+     <div class="container">
+          <header class="header">
+               <h1>🚀 Smart Task Analyzer</h1>
+               <p class="subtitle">Intelligently score and prioritize tasks based on urgency, importance, effort, and
+                    dependencies</p>
+          </header>
+
+          <main class="main-content">
+               <!-- Input Section -->
+               <section class="section input-section">
+                    <h2>📝 Add Tasks</h2>
+
+                    <!-- Tab Navigation -->
+                    <div class="tabs">
+                         <button class="tab-btn active" data-tab="form-tab">Add Task</button>
+                         <button class="tab-btn" data-tab="json-tab">Bulk Import JSON</button>
+                    </div>
+
+                    <!-- Form Tab -->
+                    <div id="form-tab" class="tab-content active">
+                         <div class="form-group">
+                              <label for="title">Task Title *</label>
+                              <input type="text" id="title" placeholder="e.g., Fix login bug" required>
+                         </div>
+
+                         <div class="form-group">
+                              <label for="dueDate">Due Date *</label>
+                              <input type="date" id="dueDate" required>
+                         </div>
+
+                         <div class="form-row">
+                              <div class="form-group">
+                                   <label for="estimatedHours">Estimated Hours *</label>
+                                   <input type="number" id="estimatedHours" min="0" step="0.5" placeholder="e.g., 3"
+                                        required>
+                              </div>
+
+                              <div class="form-group">
+                                   <label for="importance">Importance (1-10) *</label>
+                                   <input type="number" id="importance" min="1" max="10" placeholder="e.g., 8" required>
+                              </div>
+                         </div>
+
+                         <div class="form-group">
+                              <label for="dependencies">Dependencies (Task IDs, comma-separated)</label>
+                              <input type="text" id="dependencies" placeholder="e.g., 1,2,3 (leave empty if none)">
+                         </div>
+
+                         <button class="btn btn-primary" onclick="addTask()">Add Task</button>
+                    </div>
+
+                    <!-- JSON Tab -->
+                    <div id="json-tab" class="tab-content">
+                         <textarea id="jsonInput" class="json-textarea" placeholder='Paste JSON array here, e.g.:
+[
+  {
+    "id": 1,
+    "title": "Fix login bug",
+    "due_date": "2025-11-30",
+    "estimated_hours": 3,
+    "importance": 8,
+    "dependencies": []
+  },
+  {
+    "id": 2,
+    "title": "Design mockups",
+    "due_date": "2025-12-15",
+    "estimated_hours": 5,
+    "importance": 7,
+    "dependencies": [1]
+  }
+]'></textarea>
+                         <button class="btn btn-primary" onclick="importJSON()">Import Tasks from JSON</button>
+                         <button class="btn btn-secondary" onclick="loadSampleData()">Load Sample Data</button>
+                    </div>
+               </section>
+
+               <!-- Analysis Section -->
+               <section class="section analysis-section">
+                    <h2>🎯 Analysis Settings</h2>
+
+                    <div class="form-group">
+                         <label for="strategy">Select Strategy</label>
+                         <select id="strategy" onchange="analyzeAndDisplay()">
+                              <option value="smart_balance">Smart Balance (Recommended)</option>
+                              <option value="fastest_wins">⚡ Fastest Wins - Quick momentum</option>
+                              <option value="high_impact">⭐ High Impact - Focus on value</option>
+                              <option value="deadline_driven">📅 Deadline Driven - Time-focused</option>
+                         </select>
+                         <small>Different strategies prioritize different factors</small>
+                    </div>
+
+                    <div class="button-group">
+                         <button class="btn btn-primary" onclick="analyzeAndDisplay()">🔍 Analyze Tasks</button>
+                         <button class="btn btn-secondary" onclick="clearAllTasks()">Clear All</button>
+                    </div>
+               </section>
+
+               <!-- Results Section -->
+               <section class="section results-section" id="resultsSection" style="display:none;">
+                    <h2>📊 Analyzed Results</h2>
+
+                    <!-- Loading State -->
+                    <div id="loadingState" class="loading" style="display:none;">
+                         <div class="spinner"></div>
+                         <p>Analyzing tasks...</p>
+                    </div>
+
+                    <!-- Error Messages -->
+                    <div id="errorMessages" class="error-box" style="display:none;"></div>
+
+                    <!-- Results Table -->
+                    <div id="resultsContainer" class="results-container"></div>
+               </section>
+
+               <!-- Task List Section -->
+               <section class="section tasks-list-section">
+                    <h2>📋 Current Tasks (0)</h2>
+                    <div id="tasksList" class="tasks-list"></div>
+                    <p id="noTasksMessage" class="no-tasks">No tasks added yet. Add a task above to get started!</p>
+               </section>
+          </main>
+
+          <footer class="footer">
+               <p>Smart Task Analyzer v1.0 | © 2025 Singularium</p>
+          </footer>
+     </div>
+
+     <script src="script.js"></script>
+</body>
+
+</html>
