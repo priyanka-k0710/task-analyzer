@@ -16,9 +16,9 @@ A full-stack web application (Django REST backend + HTML/CSS/JavaScript frontend
 ## 🧰 Tech Stack
 | Layer | Technology |
 |---|---|
-| Backend | Python, Django, REST API |
+| Backend | Python, Django 4.2, Django REST Framework |
 | Frontend | HTML, CSS, JavaScript |
-| Testing | pytest (25+ tests) |
+| Testing | pytest, pytest-django (25+ tests) |
 
 ## 🚀 Quick Start
 
