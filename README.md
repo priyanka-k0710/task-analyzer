@@ -2,253 +2,173 @@
 
 **Intelligently score and prioritize tasks based on urgency, importance, effort, and dependencies.**
 
-A full-stack web application that helps you identify which tasks to work on first using an advanced priority-scoring algorithm.
-
----
+A full-stack web application (Django REST backend + HTML/CSS/JavaScript frontend) that helps you decide which task to work on first using a multi-factor priority-scoring algorithm.
 
 ## ✨ Features
+- 🤖 **Multi-factor priority scoring**: considers urgency, importance, effort, and dependencies
+- 🎯 **4 strategies**: Smart Balance, Fastest Wins, High Impact, Deadline Driven
+- 🔗 **Circular dependency detection**: prevents impossible task chains
+- ✅ **Validation** of task data at every step
+- 📊 **Visual priority badges**: Critical, High, Medium, Low
+- 🎨 **Responsive UI** that works on desktop, tablet, and mobile
+- 📋 **Interactive task management**: add, edit, delete, and analyze tasks
 
-- 🤖 **Multi-factor Priority Scoring** - Considers urgency, importance, effort, and dependencies
-- 🎯 **4 Different Strategies** - Smart Balance, Fastest Wins, High Impact, Deadline Driven
-- 🔗 **Circular Dependency Detection** - Prevents impossible task chains
-- ✅ **Comprehensive Validation** - Ensures data integrity at every step
-- 📊 **Visual Priority Indicators** - Color-coded priority badges (Critical, High, Medium, Low)
-- 🎨 **Responsive Modern UI** - Works on desktop, tablet, and mobile
-- ⚡ **Real-time API Integration** - Fast response times
-- 📋 **Interactive Task Management** - Add, edit, delete, and analyze tasks
-
----
-
-## 📋 Table of Contents
-
-- [Quick Start](#quick-start)
-- [Project Structure](#project-structure)
-- [Algorithm Explanation](#algorithm-explanation)
-- [API Documentation](#api-documentation)
-- [Testing](#testing)
-
----
+## 🧰 Tech Stack
+| Layer | Technology |
+|---|---|
+| Backend | Python, Django, REST API |
+| Frontend | HTML, CSS, JavaScript |
+| Testing | pytest (25+ tests) |
 
 ## 🚀 Quick Start
 
-### Prerequisites
+**Prerequisites:** Python 3.8+, pip, a modern web browser
 
-- Python 3.8 or higher
-- pip (Python package manager)
-- Modern web browser
-
-### Installation
-
-1. **Install Dependencies**
+```bash
+# 1. Install dependencies
 cd backend
 pip install -r requirements.txt
 
-2. **Setup Database**
+# 2. Set up the database
 python manage.py migrate
 
-3. **Run Tests**
+# 3. (Optional) Run tests
 python -m pytest test_scoring.py -v
 
-4. **Start Backend**
+# 4. Start the backend (runs on http://localhost:8000)
 python manage.py runserver
+```
 
-5. **Start Frontend (new terminal)**
+In a **new terminal**, start the frontend:
+```bash
 cd frontend
 python -m http.server 5000
-
-6. **Open in Browser**
-http://localhost:5000/index.html
-
----
+```
+Then open **http://localhost:5000/index.html**
 
 ## 📁 Project Structure
-
+```
 task-analyzer/
 ├── backend/
-│ ├── requirements.txt
-│ ├── manage.py
-│ ├── settings.py
-│ ├── models.py
-│ ├── views.py
-│ ├── urls.py
-│ ├── serializers.py
-│ ├── scoring.py (Core algorithm)
-│ ├── test_scoring.py (25+ tests)
-│ └── task_analyzer/
-│ └── urls.py
-│
+│   ├── manage.py
+│   ├── requirements.txt
+│   ├── settings.py
+│   ├── models.py
+│   ├── views.py
+│   ├── serializers.py
+│   ├── urls.py
+│   ├── scoring.py          # core scoring algorithm
+│   ├── test_scoring.py     # unit tests
+│   └── task_analyzer/
+│       └── urls.py
 ├── frontend/
-│ ├── index.html
-│ ├── styles.css
-│ └── script.js
-│
+│   ├── index.html
+│   ├── styles.css
+│   └── script.js
 ├── README.md
 ├── SUBMISSION.md
 └── .gitignore
+```
 
----
+## 🧠 How the Scoring Works
+Each task is scored using four factors:
 
-## 🧠 Algorithm Explanation
+**1. Urgency** (0.5 to 3.0+)
+- Past due: `3.0 + (days_late × 0.5)`
+- Due today: `3.0`
+- Due tomorrow: `2.8`
+- Far in the future: `0.5`
 
-### Priority Scoring Formula
+**2. Effort bonus** (0 to 30 points), where quick tasks get more
+- ≤ 0.5 hours: 30 · ≤ 1 hour: 25 · ≤ 2 hours: 20 · ≤ 4 hours: 10 · more than 4 hours: 0
 
-The algorithm evaluates **4 factors**:
+**3. Dependency boost** (0 to 50 points)
+- +15 points for each task that this task blocks (capped at 50)
 
-#### 1. Urgency Score (0.5 to 3.0+)
-- Past-due: 3.0 + (days_late × 0.5)
-- Due today: 3.0
-- Due tomorrow: 2.8
-- Far future: 0.5
+**4. Importance** (1 to 10), provided by the user
 
-#### 2. Effort Bonus (0 to 30 points)
-- ≤ 0.5 hours: 30 points
-- ≤ 1 hour: 25 points
-- ≤ 2 hours: 20 points
-- ≤ 4 hours: 10 points
-- > 4 hours: 0 points
+**Strategies**
+| Strategy | Formula |
+|---|---|
+| Smart Balance (default) | `(urgency × importance × 10) + effort_bonus + dependency_boost` |
+| Fastest Wins | `(effort_bonus × 2) + (urgency × importance)` |
+| High Impact | `(importance × 10) + urgency + effort_bonus` |
+| Deadline Driven | `(urgency × importance × 15) + effort_bonus` |
 
-#### 3. Dependency Boost (0 to 50 points)
-- Each task blocked: +15 points (capped at 50)
+## 📡 API
+Base URL: `http://localhost:8000/api`
 
-#### 4. Importance Score (1-10)
-- User-provided rating
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/tasks/analyze/` | Score and sort a list of tasks |
+| GET | `/tasks/suggest/?strategy=smart_balance&limit=3` | Get top task suggestions |
+| GET | `/tasks/` | List all tasks |
+| POST | `/tasks/create/` | Create a task |
 
-### Scoring Strategies
-
-**Smart Balance (Default):**
-score = (urgency × importance × 10) + effort_bonus + dependency_boost
-
-**Fastest Wins:**
-score = (effort_bonus × 2) + (urgency × importance)
-
-
-**High Impact:**
-score = (importance × 10) + urgency + effort_bonus
-
-
-**Deadline Driven:**
-score = (urgency × importance × 15) + effort_bonus
-
-
----
-
-## 📡 API Documentation
-
-### Base URL
-http://localhost:8000/api
-
-
-### Endpoints
-
-#### Analyze Tasks
-POST /tasks/analyze/
-
+**Example: `POST /tasks/analyze/`**
 
 Request:
+```json
 {
-"tasks": [
-{
-"id": 1,
-"title": "Fix login bug",
-"due_date": "2025-12-01",
-"estimated_hours": 2,
-"importance": 9,
-"dependencies": []
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Fix login bug",
+      "due_date": "2025-12-01",
+      "estimated_hours": 2,
+      "importance": 9,
+      "dependencies": []
+    }
+  ],
+  "strategy": "smart_balance"
 }
-],
-"strategy": "smart_balance"
-}
-
+```
 
 Response:
+```json
 {
-"scored_tasks": [
-{
-"id": 1,
-"title": "Fix login bug",
-"priority_score": 310,
-"explanation": "🔴 Due today - ⭐ High importance - ✨ Quick win (2h)",
-"due_date": "2025-12-01",
-"estimated_hours": 2,
-"importance": 9,
-"dependencies": []
+  "scored_tasks": [
+    {
+      "id": 1,
+      "title": "Fix login bug",
+      "priority_score": 290,
+      "explanation": "Due today - High importance - Quick win (2h)",
+      "due_date": "2025-12-01",
+      "estimated_hours": 2,
+      "importance": 9,
+      "dependencies": []
+    }
+  ],
+  "count": 1,
+  "strategy": "smart_balance",
+  "errors": []
 }
-],
-"count": 1,
-"strategy": "smart_balance",
-"errors": []
-}
-
-
-#### Get Suggestions
-GET /tasks/suggest/?strategy=smart_balance&limit=3
-
-
-#### List All Tasks
-GET /tasks/
-
-
-#### Create Task
-POST /tasks/create/
-
- 
-
----
+```
 
 ## 🧪 Testing
-
-### Run All Tests
+```bash
 cd backend
 python -m pytest test_scoring.py -v
-
-
-### Expected Output
-======================== 25 passed in 0.43s ========================
-
-
-### Test Coverage
-- Urgency calculations
-- Effort bonus calculations
-- Dependency detection
-- Circular dependency detection
-- Task validation
-- Priority scoring
-- All 4 strategies
-
----
+```
+Covers urgency and effort calculations, dependency and circular-dependency detection, task validation, priority scoring, and all 4 strategies.
 
 ## 🏗️ Design Decisions
-
-1. **Multi-Factor Scoring** - Better decisions with multiple factors
-2. **Exponential Urgency** - Past-due tasks become increasingly urgent
-3. **Effort Bonus** - Prioritizes quick wins for momentum
-4. **Strategy Pattern** - Different prioritization approaches
-5. **REST API** - Scalable, separates frontend and backend
-
----
+- **Multi-factor scoring** gives better decisions than sorting by due date alone
+- **Escalating urgency**: the later a task is past due, the higher its urgency
+- **Effort bonus** favours quick wins to build momentum
+- **Strategy pattern** lets users switch prioritization approaches
+- **REST API** keeps the frontend and backend separate
 
 ## 🐛 Troubleshooting
-
 | Issue | Solution |
-|-------|----------|
-| Port 8000 in use | Use `python manage.py runserver 8001` |
-| Module not found | Activate venv and run `pip install -r requirements.txt` |
-| Frontend won't load | Make sure backend is running at localhost:8000 |
+|---|---|
+| Port 8000 already in use | `python manage.py runserver 8001` |
+| Module not found | Activate your virtual environment, then `pip install -r requirements.txt` |
+| Frontend won't load data | Make sure the backend is running at `localhost:8000` |
 | Tests fail | Run `python manage.py migrate` first |
 
----
+## 👩‍💻 Author
+**Priyanka Kaushal**: MCA, Thapar Institute of Engineering & Technology
+📫 priyanka.k260710@gmail.com
 
-## 📄 License
-
-Singularium Internship Assignment 2025
-
----
-
-## 👤 Author
-
-Singularium Internship Team  
-December 2025
-
----
-
-**Ready to prioritize your tasks intelligently! 🚀**
+Built as part of the Singularium internship assignment (December 2025).
