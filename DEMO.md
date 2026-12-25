@@ -35,14 +35,14 @@ docker build -t smart-task-analyzer-demo .
 docker run --rm -p 8000:8000 smart-task-analyzer-demo
 ```
 
-Render Blueprint: create a Blueprint from this repository, select branch `mirai-demo`, and use the root `render.yaml`. It specifies a free Docker web service, no persistent database, generated Django secret, and `/health/` as its health-check path. No paid plan or database is needed. The free instance can spin down when idle; the first request may take time to start.
+Render Blueprint: create a Blueprint from this repository, select branch `mirai-advanced`, and use the root `render.yaml`. It specifies a free Docker web service, no persistent database, generated Django secret, and `/health/` as its health-check path. No paid plan or database is needed. The free instance can spin down when idle; the first request may take time to start.
 
 ## Verification
 
 ```sh
 pip install pytest
 cd backend
-python -m pytest -q test_scoring.py test_demo.py
+python -m pytest -q test_scoring.py test_demo.py test_planner.py
 ```
 
 Deployment preparation fixes: use a same-origin API path, align the existing API view with the scoring engine's actual signature, validate bounded task input, correct the dependency explanation label (without changing its scoring formula), and add a stateless demo server and deployment settings.

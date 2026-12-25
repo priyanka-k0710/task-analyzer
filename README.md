@@ -1,5 +1,8 @@
 # 🚀 Smart Task Analyzer
 
+> **Portfolio demo — advanced planner branch:** The original priority analyzer now has a dependency-aware daily work planner, capacity insights, warnings, and CSV export. See [ADVANCED.md](ADVANCED.md) for the reviewer flow, methodology, and AI-assisted enhancement disclosure. See [DEMO.md](DEMO.md) for one-service deployment. The original assignment remains on `main`.
+
+
 **Intelligently score and prioritize tasks based on urgency, importance, effort, and dependencies.**
 
 A full-stack web application (Django REST backend + HTML/CSS/JavaScript frontend) that helps you decide which task to work on first using a multi-factor priority-scoring algorithm.

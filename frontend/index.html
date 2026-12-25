@@ -4,7 +4,7 @@
 <head>
      <meta charset="UTF-8">
      <meta name="viewport" content="width=device-width, initial-scale=1.0">
-     <title>Smart Task Analyzer - Priority Scoring & Sorting</title>
+     <title>Smart Task Analyzer | Dependency-aware work planner</title>
      <meta name="robots" content="noindex, nofollow">
      <link rel="stylesheet" href="styles.css">
 </head>
@@ -12,16 +12,29 @@
 <body>
      <div class="container">
           <header class="header">
-               <h1>🚀 Smart Task Analyzer</h1>
-               <p class="subtitle">Intelligently score and prioritize tasks based on urgency, importance, effort, and
-                    dependencies</p>
-               <p>Portfolio demo: try the sample tasks. Tasks are scored on the server and not saved.</p>
+               <div class="hero-copy">
+                    <p class="hero-kicker">PRODUCTIVITY WORKSPACE <span class="hero-pill">DETERMINISTIC PLANNER</span></p>
+                    <h1>Smart Task Analyzer</h1>
+                    <p class="subtitle">Go beyond a ranked task list. Prioritize work, respect prerequisites, and build a realistic plan within your available hours.</p>
+                    <div class="hero-actions">
+                         <button class="btn hero-button" onclick="trySamplePlan()">Try sample day →</button>
+                         <a class="hero-link" href="#taskInput">Add your own tasks</a>
+                    </div>
+                    <p class="privacy-note">Stateless portfolio demo • Tasks are processed by the Django API and not saved.</p>
+               </div>
+               <div class="hero-visual" aria-hidden="true">
+                    <span class="hero-visual-label">PLAN WITH CONFIDENCE</span>
+                    <span class="hero-visual-number">03 <small>steps</small></span>
+                    <div class="hero-visual-row"><span>01</span> Prioritize tasks</div>
+                    <div class="hero-visual-row"><span>02</span> Respect dependencies</div>
+                    <div class="hero-visual-row"><span>03</span> Fit today's capacity</div>
+               </div>
           </header>
 
           <main class="main-content">
                <!-- Input Section -->
-               <section class="section input-section">
-                    <h2>📝 Add Tasks</h2>
+               <section class="section input-section" id="taskInput">
+                    <p class="section-kicker">01 · INPUT</p><h2>Add your tasks</h2>
 
                     <!-- Tab Navigation -->
                     <div class="tabs">
@@ -55,8 +68,9 @@
                          </div>
 
                          <div class="form-group">
-                              <label for="dependencies">Dependencies (Task IDs, comma-separated)</label>
+                              <label for="dependencies">Prerequisite task IDs (comma-separated)</label>
                               <input type="text" id="dependencies" placeholder="e.g., 1,2,3 (leave empty if none)">
+                              <small>Use the IDs on task cards. All listed prerequisites must finish first.</small>
                          </div>
 
                          <button class="btn btn-primary" onclick="addTask()">Add Task</button>
@@ -90,28 +104,43 @@
 
                <!-- Analysis Section -->
                <section class="section analysis-section">
-                    <h2>🎯 Analysis Settings</h2>
+                    <p class="section-kicker">02 · STRATEGY</p><h2>Plan your day</h2><p class="muted">Select what matters most, then set your available time.</p>
 
                     <div class="form-group">
                          <label for="strategy">Select Strategy</label>
-                         <select id="strategy" onchange="analyzeAndDisplay()">
+                         <select id="strategy" onchange="onStrategyChange()">
                               <option value="smart_balance">Smart Balance (Recommended)</option>
                               <option value="fastest_wins">⚡ Fastest Wins - Quick momentum</option>
                               <option value="high_impact">⭐ High Impact - Focus on value</option>
                               <option value="deadline_driven">📅 Deadline Driven - Time-focused</option>
                          </select>
-                         <small>Different strategies prioritize different factors</small>
+                         <small>Four scoring strategies use urgency, importance, effort, and dependencies in different ways.</small>
                     </div>
 
-                    <div class="button-group">
-                         <button class="btn btn-primary" onclick="analyzeAndDisplay()">🔍 Analyze Tasks</button>
-                         <button class="btn btn-secondary" onclick="clearAllTasks()">Clear All</button>
+                    <div class="form-group">
+                         <label for="workHours">Available work hours today</label>
+                         <input type="number" id="workHours" min="0.25" max="24" step="0.25" value="8" oninput="invalidatePlan()">
+                         <small>Whole tasks only. Unfinished prerequisites and tasks exceeding capacity are flagged, not silently skipped.</small>
                     </div>
+                    <div class="button-group plan-actions">
+                         <button class="btn btn-primary" id="generatePlanBtn" onclick="generateDailyPlan()">Build daily plan</button>
+                         <button class="btn btn-outline" onclick="analyzeAndDisplay()">Analyze priorities</button>
+                         <button class="btn btn-quiet" onclick="clearAllTasks()">Clear all</button>
+                    </div>
+               </section>
+
+               <section class="section planner-section" id="planSection" aria-labelledby="planHeading">
+                    <div class="plan-header">
+                         <div><p class="section-kicker">03 · DAILY EXECUTION</p><h2 id="planHeading">Your execution plan</h2></div>
+                         <button id="exportPlanBtn" class="btn btn-outline" onclick="exportDailyPlan()" disabled>Export CSV</button>
+                    </div>
+                    <p class="plan-status" id="planStatus" role="status" aria-live="polite">Add tasks or try the sample day, then build a plan.</p>
+                    <div id="planContent"></div>
                </section>
 
                <!-- Results Section -->
                <section class="section results-section" id="resultsSection" style="display:none;">
-                    <h2>📊 Analyzed Results</h2>
+                    <p class="section-kicker">04 · PRIORITY ANALYSIS</p><h2>Priority ranking</h2>
 
                     <!-- Loading State -->
                     <div id="loadingState" class="loading" style="display:none;">
@@ -128,14 +157,14 @@
 
                <!-- Task List Section -->
                <section class="section tasks-list-section">
-                    <h2>📋 Current Tasks (0)</h2>
+                    <p class="section-kicker">TASK INVENTORY</p><h2>Current Tasks (0)</h2>
                     <div id="tasksList" class="tasks-list"></div>
                     <p id="noTasksMessage" class="no-tasks">No tasks added yet. Add a task above to get started!</p>
                </section>
           </main>
 
           <footer class="footer">
-               <p>Smart Task Analyzer v1.0 | © 2025 Singularium</p>
+               <p>Smart Task Analyzer · Portfolio planner extension · Original assignment © 2025 Singularium</p>
           </footer>
      </div>
 

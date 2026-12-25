@@ -3,6 +3,7 @@ from pathlib import Path
 from django.http import FileResponse, JsonResponse
 from django.urls import path
 from views import TaskAnalyzeView
+from plan_views import DailyPlanView
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 ASSETS = {"index.html": "text/html; charset=utf-8", "script.js": "application/javascript", "styles.css": "text/css"}
@@ -23,4 +24,5 @@ urlpatterns = [
     path("script.js", asset, {"filename": "script.js"}),
     path("health/", health),
     path("api/tasks/analyze/", TaskAnalyzeView.as_view()),
+    path("api/tasks/plan/", DailyPlanView.as_view()),
 ]

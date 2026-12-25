@@ -7,6 +7,9 @@
 
 let tasks = [];
 let nextTaskId = 1;
+let currentPlan = null;
+let planVersion = 0;
+let analysisVersion = 0;
 
 const API_BASE_URL = '/api';
 
@@ -214,6 +217,7 @@ function analyzeAndDisplay() {
 
      const strategy = document.getElementById('strategy').value;
 
+     const requestVersion = ++analysisVersion;
      // Show loading state
      const resultsSection = document.getElementById('resultsSection');
      const loadingState = document.getElementById('loadingState');
@@ -246,6 +250,7 @@ function analyzeAndDisplay() {
                return response.json();
           })
           .then(data => {
+               if (requestVersion !== analysisVersion) return;
                loadingState.style.display = 'none';
 
                // Display errors if any
@@ -259,6 +264,7 @@ function analyzeAndDisplay() {
                }
           })
           .catch(error => {
+               if (requestVersion !== analysisVersion) return;
                loadingState.style.display = 'none';
                console.error('Error:', error);
                showError(`Failed to analyze tasks: ${error.message}`);
@@ -327,12 +333,15 @@ function getPriorityLevel(score) {
 // ============ TASK LIST DISPLAY ============
 
 function updateTasksDisplay() {
+     invalidatePlan();
+     analysisVersion++;
+     document.getElementById('resultsSection').style.display = 'none';
      const tasksList = document.getElementById('tasksList');
      const noTasksMessage = document.getElementById('noTasksMessage');
      const taskCountHeader = document.querySelector('.tasks-list-section h2');
 
      // Update task count
-     taskCountHeader.textContent = `📋 Current Tasks (${tasks.length})`;
+     taskCountHeader.textContent = `Current Tasks (${tasks.length})`;
 
      if (tasks.length === 0) {
           tasksList.innerHTML = '';
@@ -345,7 +354,7 @@ function updateTasksDisplay() {
      // Create task cards
      tasksList.innerHTML = tasks.map(task => `
         <div class="task-card">
-            <h3>${escapeHtml(task.title)}</h3>
+            <h3><span class="task-id">#${task.id}</span> ${escapeHtml(task.title)}</h3>
             <div class="task-info">
                 <div class="task-info-item">
                     <span class="task-info-label">Due:</span>
@@ -399,7 +408,7 @@ function escapeHtml(text) {
 
 function formatDate(dateStr) {
      const date = new Date(dateStr);
-     const options = { month: 'short', day: 'numeric', year: 'numeric' };
+     const options = { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' };
      return date.toLocaleDateString('en-US', options);
 }
 
@@ -411,4 +420,152 @@ function showError(message) {
 function showSuccess(message) {
      console.log(message);
      // Toast notification could be added here
+}
+
+// ============ DEPENDENCY-AWARE DAILY PLAN ============
+
+function invalidatePlan() {
+     currentPlan = null;
+     planVersion++;
+     document.getElementById('exportPlanBtn').disabled = true;
+     document.getElementById('generatePlanBtn').disabled = false;
+     document.getElementById('planContent').innerHTML = '';
+     const status = document.getElementById('planStatus');
+     status.className = 'plan-status';
+     status.textContent = tasks.length ? 'Ready to build a new plan from the current tasks.' :
+          'Add tasks or try the sample day, then build a plan.';
+}
+
+function onStrategyChange() {
+     invalidatePlan();
+     analysisVersion++;
+     if (tasks.length) analyzeAndDisplay();
+}
+
+function trySamplePlan() {
+     loadSampleData();
+     generateDailyPlan();
+}
+
+function hoursLabel(hours) {
+     return `${Number(Number(hours).toFixed(2))}h`;
+}
+
+async function generateDailyPlan() {
+     const status = document.getElementById('planStatus');
+     if (!tasks.length) {
+          status.className = 'plan-status plan-warning';
+          status.textContent = 'Add at least one task or try the sample day.';
+          document.getElementById('planSection').scrollIntoView({block: 'nearest'});
+          return;
+     }
+     const hours = Number(document.getElementById('workHours').value);
+     if (!Number.isFinite(hours) || hours < .25 || hours > 24) {
+          status.className = 'plan-status plan-warning';
+          status.textContent = 'Choose available work hours between 0.25 and 24.';
+          return;
+     }
+     invalidatePlan();
+     const version = ++planVersion;
+     const generate = document.getElementById('generatePlanBtn');
+     generate.disabled = true;
+     status.textContent = 'Building a dependency-aware plan…';
+     try {
+          const response = await fetch(`${API_BASE_URL}/tasks/plan/`, {
+               method: 'POST', headers: {'Content-Type': 'application/json'},
+               body: JSON.stringify({tasks, work_hours: hours, strategy: document.getElementById('strategy').value})
+          });
+          const plan = await response.json();
+          if (version !== planVersion) return;
+          if (!response.ok) throw new Error(plan.error || 'Unable to generate plan.');
+          currentPlan = plan;
+          renderDailyPlan(plan);
+          document.getElementById('exportPlanBtn').disabled = false;
+          status.textContent = `Today's plan · ${formatDate(plan.date)} · ${document.getElementById('strategy').selectedOptions[0].textContent}`;
+          document.getElementById('planSection').scrollIntoView({block: 'start', behavior: 'smooth'});
+     } catch (error) {
+          if (version !== planVersion) return;
+          status.className = 'plan-status plan-warning';
+          status.textContent = error.message || 'Unable to generate plan.';
+     } finally {
+          if (version === planVersion) generate.disabled = false;
+     }
+}
+
+function renderDailyPlan(plan) {
+     const i = plan.insights;
+     const utilization = Math.max(0, Math.min(100, plan.planned_hours / plan.work_hours * 100));
+     const scheduled = plan.scheduled.length ? plan.scheduled.map((task, index) => `
+          <li class="plan-step">
+               <span class="step-number">${String(index + 1).padStart(2, '0')}</span>
+               <div class="step-main">
+                    <h4>${escapeHtml(task.title)} <span class="task-id">#${task.id}</span></h4>
+                    <p>${escapeHtml(task.reason)}</p>
+                    <div class="step-meta"><span>Due ${formatDate(task.due_date)}</span>
+                         <span>Score ${Number(task.priority_score).toFixed(1)}</span>
+                         ${task.dependencies.length ? `<span>After ${task.dependencies.map(id => '#' + id).join(', ')}</span>` : '<span>No prerequisites</span>'}</div>
+               </div>
+               <div class="step-time"><strong>${hoursLabel(task.estimated_hours)}</strong>
+                    <small>${hoursLabel(task.start_hour)} – ${hoursLabel(task.end_hour)}</small></div>
+          </li>`).join('') : '<li class="empty-plan">No complete task can fit yet. Resolve the blockers or increase available time.</li>';
+     const deferred = plan.unscheduled.length ? plan.unscheduled.map(task => `
+          <div class="deferred-card">
+               <div class="deferred-top"><strong>${escapeHtml(task.title)} <span class="task-id">#${task.id}</span></strong>
+                    <span class="status-chip status-${task.status}">${task.status}</span></div>
+               <p>${task.reasons.map(reason => escapeHtml(reason)).join(' ')}</p>
+               <small>${hoursLabel(task.estimated_hours)} · Due ${formatDate(task.due_date)}
+                    ${task.deadline_risk ? ' · <span class="risk-text">Deadline risk</span>' : ''}</small>
+          </div>`).join('') : '<p class="empty-plan">Every task fits within your available hours.</p>';
+     const edges = plan.dependency_edges.slice(0, 60).map(edge => `
+          <div class="dependency-edge">
+               <span>#${edge.prerequisite_id}</span><span class="edge-arrow" aria-label="must precede">→</span><span>#${edge.task_id}</span>
+               <span class="status-chip status-${edge.status}">${edge.status}</span>
+          </div>`).join('');
+     document.getElementById('planContent').innerHTML = `
+          <div class="metric-grid">
+               <article class="metric metric-capacity"><span>Capacity used</span><strong>${hoursLabel(plan.planned_hours)} <small>/ ${hoursLabel(plan.work_hours)}</small></strong>
+                    <div class="capacity-track" role="progressbar" aria-label="Capacity used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(utilization)}"><span style="width:${utilization.toFixed(2)}%"></span></div><small>${hoursLabel(plan.remaining_hours)} remaining</small></article>
+               <article class="metric"><span>Scheduled</span><strong>${i.scheduled} <small>/ ${i.total_tasks}</small></strong><small>Ready within available hours</small></article>
+               <article class="metric"><span>Blocked</span><strong class="${i.blocked ? 'risk-text' : ''}">${i.blocked}</strong><small>Missing or circular prerequisites</small></article>
+               <article class="metric"><span>Deadline risk</span><strong class="${i.deadline_risk ? 'risk-text' : ''}">${i.deadline_risk}</strong><small>Due today or overdue, not scheduled</small></article>
+          </div>
+          <div class="insight-strip"><span><strong>${i.overdue}</strong> overdue</span><span><strong>${i.due_today}</strong> due today</span><span><strong>${i.deferred}</strong> capacity deferred</span><span><strong>${i.dependency_edges}</strong> dependencies</span></div>
+          <div class="plan-layout">
+               <div>
+                    <h3>Execution order <span class="count-label">${i.scheduled} planned</span></h3>
+                    <p class="muted">Time offsets are cumulative work hours, not calendar appointments. Prerequisites appear before dependent tasks.</p>
+                    <ol class="plan-timeline">${scheduled}</ol>
+               </div>
+               <div>
+                    <h3>Not scheduled <span class="count-label">${plan.unscheduled.length} tasks</span></h3>
+                    <p class="muted">Understand what's blocked or doesn't fit today.</p>
+                    <div class="deferred-list">${deferred}</div>
+               </div>
+          </div>
+          <details class="dependency-panel">
+               <summary>Dependency insights <span class="count-label">${i.dependency_edges} links</span></summary>
+               <p class="muted">Each prerequisite must run before the task on the right. The status describes the prerequisite.</p>
+               <div class="dependency-grid">${edges || '<p>No prerequisite links in this task set.</p>'}</div>
+               ${plan.dependency_edges.length > 60 ? '<small>Showing the first 60 links.</small>' : ''}
+          </details>
+          <p class="algorithm-note">Method: ${escapeHtml(plan.method)} This is a feasible work plan, not a globally optimal schedule. It uses task estimates and does not split tasks or book calendar time.</p>`;
+}
+
+function csvCell(value) {
+     let text = String(value ?? '');
+     if (/^[\s]*[=+\-@]/.test(text) || /^[\t\r\n]/.test(text)) text = "'" + text;
+     return '"' + text.replace(/"/g, '""') + '"';
+}
+
+function exportDailyPlan() {
+     if (!currentPlan) return;
+     const rows = [['Status','Order','Task ID','Task','Hours','Due date','Priority score','Start offset (h)','End offset (h)','Prerequisite IDs','Reason']];
+     currentPlan.scheduled.forEach((t, index) => rows.push(['Scheduled', index + 1, t.id, t.title, t.estimated_hours, t.due_date, t.priority_score, t.start_hour, t.end_hour, t.dependencies.join('; '), t.reason]));
+     currentPlan.unscheduled.forEach(t => rows.push([t.status, '', t.id, t.title, t.estimated_hours, t.due_date, t.priority_score, '', '', t.dependencies.join('; '), t.reasons.join(' ')]));
+     const csv = '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+     const url = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'}));
+     const link = document.createElement('a');
+     link.href = url; link.download = `daily-plan-${currentPlan.date}.csv`;
+     document.body.appendChild(link); link.click(); link.remove();
+     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
