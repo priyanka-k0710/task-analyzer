@@ -8,7 +8,7 @@
 let tasks = [];
 let nextTaskId = 1;
 
-const API_BASE_URL = 'http://localhost:8000/api';
+const API_BASE_URL = '/api';
 
 // ============ INITIALIZATION ============
 
@@ -120,8 +120,11 @@ function importJSON() {
 
           // Validate each task
           for (const task of importedTasks) {
-               if (!task.id || !task.title || !task.due_date ||
-                    task.estimated_hours === undefined || task.importance === undefined) {
+               if (!task || !Number.isInteger(task.id) || typeof task.title !== 'string' ||
+                    typeof task.due_date !== 'string' || typeof task.estimated_hours !== 'number' ||
+                    !Number.isFinite(task.estimated_hours) || !Number.isInteger(task.importance) ||
+                    (task.dependencies != null && (!Array.isArray(task.dependencies) ||
+                    !task.dependencies.every(Number.isInteger)))) {
                     showError('Each task must have: id, title, due_date, estimated_hours, importance');
                     return;
                }
@@ -132,7 +135,7 @@ function importJSON() {
           nextTaskId = maxId + 1;
 
           // Add imported tasks
-          tasks = importedTasks;
+          tasks = importedTasks.map(task => ({ ...task, dependencies: task.dependencies ?? [] }));
           document.getElementById('jsonInput').value = '';
 
           showSuccess(`Successfully imported ${tasks.length} tasks!`);
@@ -268,9 +271,9 @@ function displayErrors(errors) {
 
      errors.forEach(error => {
           if (error.type === 'circular_dependency') {
-               errorHTML += `<div class="error-item">🔄 Circular dependency detected in tasks: ${error.task_ids.join(', ')}</div>`;
+               errorHTML += `<div class="error-item">🔄 Circular dependency detected in tasks: ${escapeHtml(error.task_ids.join(', '))}</div>`;
           } else if (error.type === 'validation_error') {
-               errorHTML += `<div class="error-item">❌ Task ${error.task_id}: ${error.message}</div>`;
+               errorHTML += `<div class="error-item">❌ Task ${escapeHtml(error.task_id)}: ${escapeHtml(error.message)}</div>`;
           }
      });
 
@@ -298,7 +301,7 @@ function displayScoredTasks(scoredTasks) {
           html += `<td><strong>${index + 1}</strong></td>`;
           html += `<td><strong>${escapeHtml(task.title)}</strong></td>`;
           html += `<td>${formatDate(task.due_date)}</td>`;
-          html += `<td>${task.estimated_hours}h</td>`;
+          html += `<td>${escapeHtml(task.estimated_hours)}h</td>`;
           html += `<td><strong>${task.priority_score.toFixed(2)}</strong></td>`;
           html += `<td>${priorityBadge}</td>`;
           html += `<td><small>${escapeHtml(task.explanation)}</small></td>`;
@@ -350,15 +353,15 @@ function updateTasksDisplay() {
                 </div>
                 <div class="task-info-item">
                     <span class="task-info-label">Hours:</span>
-                    <span class="task-info-value">${task.estimated_hours}h</span>
+                    <span class="task-info-value">${escapeHtml(task.estimated_hours)}h</span>
                 </div>
                 <div class="task-info-item">
                     <span class="task-info-label">Importance:</span>
-                    <span class="task-info-value">${task.importance}/10</span>
+                    <span class="task-info-value">${escapeHtml(task.importance)}/10</span>
                 </div>
                 <div class="task-info-item">
                     <span class="task-info-label">Deps:</span>
-                    <span class="task-info-value">${task.dependencies.length > 0 ? task.dependencies.join(', ') : 'None'}</span>
+                    <span class="task-info-value">${escapeHtml(task.dependencies.length > 0 ? task.dependencies.join(', ') : 'None')}</span>
                 </div>
             </div>
             <div class="task-actions">

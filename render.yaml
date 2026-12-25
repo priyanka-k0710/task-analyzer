@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: smart-task-analyzer-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /health/
+    autoDeployTrigger: "off"
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true

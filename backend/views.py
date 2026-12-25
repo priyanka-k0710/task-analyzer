@@ -74,6 +74,16 @@ class TaskAnalyzeView(APIView):
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
+            # Bound and validate public demo requests before scoring.
+            if strategy not in ('smart_balance', 'fastest_wins', 'high_impact', 'deadline_driven'):
+                return Response({'error': 'Unknown strategy'}, status=status.HTTP_400_BAD_REQUEST)
+            if len(tasks) > 100:
+                return Response({'error': 'Maximum 100 tasks'}, status=status.HTTP_400_BAD_REQUEST)
+            if any(not isinstance(task, dict) or type(task.get('id')) is not int for task in tasks):
+                return Response({'error': 'Each task must have an integer id'}, status=status.HTTP_400_BAD_REQUEST)
+            if len({task['id'] for task in tasks}) != len(tasks):
+                return Response({'error': 'Task IDs must be unique'}, status=status.HTTP_400_BAD_REQUEST)
+
             # Initialize scoring engine
             try:
                 engine = TaskScoringEngine(strategy=strategy)
@@ -84,7 +94,7 @@ class TaskAnalyzeView(APIView):
                 )
 
             # Score tasks
-            scored_tasks, errors = engine.score_tasks(tasks, strategy=strategy)
+            scored_tasks, errors = engine.score_tasks(tasks)
 
             # Add explanations
             for task in scored_tasks:
@@ -173,7 +183,7 @@ class TaskSuggestView(APIView):
                 )
 
             # Score tasks
-            scored_tasks, errors = engine.score_tasks(tasks_data, strategy=strategy)
+            scored_tasks, errors = engine.score_tasks(tasks_data)
 
             # Add explanations
             for task in scored_tasks:
