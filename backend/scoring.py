@@ -336,10 +336,12 @@ class TaskScoringEngine:
         if self.calculate_effort_bonus(hours) >= 20:
             parts.append("Quick win")
 
-        # blocks other tasks?
+        # Incoming dependencies and outgoing blockers are different.
+        if task.get("dependency_boost", 0) > 0:
+            parts.append("Blocks dependent tasks")
         deps = task.get("dependencies") or []
         if deps:
-            parts.append(f"Blocks {len(deps)} tasks")
+            parts.append(f"Depends on {len(deps)} task" + ("s" if len(deps) != 1 else ""))
 
         # importance
         imp = task.get("importance")

@@ -350,7 +350,9 @@ class TestTaskScoringEngine:
             'dependencies': [2, 3]
         }
         explanation = self.engine.get_explanation(task, 100)
-        assert 'Blocks' in explanation, "Should mention blocking relationship"
+        assert 'Depends on 2 tasks' in explanation, "Should describe incoming dependencies"
+        task['dependency_boost'] = 30
+        assert 'Blocks dependent tasks' in self.engine.get_explanation(task, 100)
 
 
 if __name__ == '__main__':

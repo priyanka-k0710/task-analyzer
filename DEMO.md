@@ -45,6 +45,6 @@ cd backend
 python -m pytest -q test_scoring.py test_demo.py
 ```
 
-Deployment preparation fixes: use a same-origin API path, align the existing API view with the scoring engine's actual signature, validate bounded task input, and add a stateless demo server and deployment settings.
+Deployment preparation fixes: use a same-origin API path, align the existing API view with the scoring engine's actual signature, validate bounded task input, correct the dependency explanation label (without changing its scoring formula), and add a stateless demo server and deployment settings.
 
 Original application and scoring logic: Priyanka Kaushal. Demo deployment and compatibility adjustments: AI-assisted preparation.
