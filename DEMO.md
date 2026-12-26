@@ -1,15 +1,17 @@
-# Review-ready demo branch
+# Review-ready portfolio demo
 
-This branch packages the original Smart Task Analyzer frontend and Django REST Framework scoring endpoint as one web service, so the reviewer does not need a backend running on their own machine. The underlying scoring algorithm and original design remain the same.
+This version packages the original Smart Task Analyzer frontend and Django REST Framework scoring endpoint as one web service, so the reviewer does not need a backend running on their own machine. The underlying scoring algorithm and original design remain the same.
+
+**[Live demo](https://smart-task-analyzer-demo.onrender.com/)**.
 
 ## Try it
 
-1. Click **Bulk Import JSON**.
-2. Click **Load Sample Data** to load five fictional tasks.
-3. Click **Analyze Tasks** to see rankings, scores, priority badges and explanations.
-4. Change the strategy to see its effect on the results.
+1. Click **Try sample day** to load five fictional tasks and generate an eight-hour plan.
+2. Change the available work hours and select **Build daily plan** to compare feasible schedules.
+3. Review deadline risks, blockers, dependencies and the original priority analysis.
+4. Export the plan as CSV if desired.
 
-The hosted portfolio version is deliberately stateless. Task entry and deletion happen in the browser; scoring is processed by the actual Django backend. The demo neither persists nor exposes a shared task database. Don't include private task information. The original project's source is on the unchanged `main` branch.
+The hosted portfolio version is deliberately stateless. Task entry and deletion happen in the browser; scoring is processed by the actual Django backend. The demo neither persists nor exposes a shared task database. Don't include private task information. The [original implementation](https://github.com/priyanka-k0710/task-analyzer/tree/716fcb0af6f3280463390e3312d0259f2559edea) is preserved in the Git history; the advanced version is now the main project.
 
 ## Local demo
 
@@ -35,7 +37,7 @@ docker build -t smart-task-analyzer-demo .
 docker run --rm -p 8000:8000 smart-task-analyzer-demo
 ```
 
-Render Blueprint: create a Blueprint from this repository, select branch `mirai-advanced`, and use the root `render.yaml`. It specifies a free Docker web service, no persistent database, generated Django secret, and `/health/` as its health-check path. No paid plan or database is needed. The free instance can spin down when idle; the first request may take time to start.
+Render Blueprint: create a Blueprint from this repository, select branch `main` for a new deployment, and use the root `render.yaml`. It specifies a free Docker web service, no persistent database, generated Django secret, and `/health/` as its health-check path. No paid plan or database is needed. The free instance can spin down when idle; the first request may take time to start.
 
 ## Verification
 
