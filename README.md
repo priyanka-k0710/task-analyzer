@@ -1,9 +1,11 @@
 # 🚀 Smart Task Analyzer
 
-> **Portfolio demo — advanced planner branch:** The original priority analyzer now has a dependency-aware daily work planner, capacity insights, warnings, and CSV export. See [ADVANCED.md](ADVANCED.md) for the reviewer flow, methodology, and AI-assisted enhancement disclosure. See [DEMO.md](DEMO.md) for one-service deployment. The original assignment remains on `main`.
+> **Advanced portfolio version:** The original priority analyzer now has a dependency-aware daily work planner, capacity insights, warnings, and CSV export. See [ADVANCED.md](ADVANCED.md) for the reviewer flow, methodology, and AI-assisted enhancement disclosure. See [DEMO.md](DEMO.md) for one-service deployment. [Original assignment before enhancements](https://github.com/priyanka-k0710/task-analyzer/tree/716fcb0af6f3280463390e3312d0259f2559edea) is preserved in the Git history.
 
 
 **Intelligently score and prioritize tasks based on urgency, importance, effort, and dependencies.**
+
+**[Live demo](https://smart-task-analyzer-demo.onrender.com/)** · Click **Try sample day**, then change available hours and build a daily plan. The free-hosted app may take about a minute to wake after inactivity.
 
 A full-stack web application (Django REST backend + HTML/CSS/JavaScript frontend) that helps you decide which task to work on first using a multi-factor priority-scoring algorithm.
 
@@ -15,39 +17,33 @@ A full-stack web application (Django REST backend + HTML/CSS/JavaScript frontend
 - 📊 **Visual priority badges**: Critical, High, Medium, Low
 - 🎨 **Responsive UI** that works on desktop, tablet, and mobile
 - 📋 **Interactive task management**: add, edit, delete, and analyze tasks
+- **Daily planner**: schedule prerequisite-safe work within available hours
+- **Capacity and dependency insights**: flag blockers, circular dependencies, deadline risk and deferred work
+- **CSV export**: download the plan and unscheduled tasks
 
 ## 🧰 Tech Stack
 | Layer | Technology |
 |---|---|
 | Backend | Python, Django 4.2, Django REST Framework |
 | Frontend | HTML, CSS, JavaScript |
-| Testing | pytest, pytest-django (25+ tests) |
+| Testing | pytest (45 verified tests) |
 
 ## 🚀 Quick Start
 
-**Prerequisites:** Python 3.8+, pip, a modern web browser
+**Prerequisites:** Python 3.12+, pip and a modern web browser.
 
-```bash
-# 1. Install dependencies
+From the repository root:
+
+```sh
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
+pip install -r backend/requirements-demo.txt
 cd backend
-pip install -r requirements.txt
-
-# 2. Set up the database
-python manage.py migrate
-
-# 3. (Optional) Run tests
-python -m pytest test_scoring.py -v
-
-# 4. Start the backend (runs on http://localhost:8000)
-python manage.py runserver
+python manage.py runserver 8000 --settings=demo_settings
 ```
 
-In a **new terminal**, start the frontend:
-```bash
-cd frontend
-python -m http.server 5000
-```
-Then open **http://localhost:5000/index.html**
+Open **http://localhost:8000/**. The portfolio app runs its UI and API on the same origin; no persistent database or separate frontend server is required. See [DEMO.md](DEMO.md) for Docker and deployment instructions.
 
 ## 📁 Project Structure
 ```
@@ -104,9 +100,9 @@ Base URL: `http://localhost:8000/api`
 | Method | Endpoint | Description |
 |---|---|---|
 | POST | `/tasks/analyze/` | Score and sort a list of tasks |
-| GET | `/tasks/suggest/?strategy=smart_balance&limit=3` | Get top task suggestions |
-| GET | `/tasks/` | List all tasks |
-| POST | `/tasks/create/` | Create a task |
+| POST | `/tasks/plan/` | Build a dependency-aware plan within available work hours |
+
+The stateless portfolio demo also exposes `GET /health/` at the service root. See [ADVANCED.md](ADVANCED.md) for the daily planner request and response format.
 
 **Example: `POST /tasks/analyze/`**
 
@@ -151,9 +147,9 @@ Response:
 ## 🧪 Testing
 ```bash
 cd backend
-python -m pytest test_scoring.py -v
+python -m pytest -q test_scoring.py test_demo.py test_planner.py
 ```
-Covers urgency and effort calculations, dependency and circular-dependency detection, task validation, priority scoring, and all 4 strategies.
+Covers scoring, four strategies, dependency and circular-dependency detection, task validation, scheduling, capacity and blocker warnings.
 
 ## 🏗️ Design Decisions
 - **Multi-factor scoring** gives better decisions than sorting by due date alone
@@ -165,10 +161,10 @@ Covers urgency and effort calculations, dependency and circular-dependency detec
 ## 🐛 Troubleshooting
 | Issue | Solution |
 |---|---|
-| Port 8000 already in use | `python manage.py runserver 8001` |
-| Module not found | Activate your virtual environment, then `pip install -r requirements.txt` |
-| Frontend won't load data | Make sure the backend is running at `localhost:8000` |
-| Tests fail | Run `python manage.py migrate` first |
+| Port 8000 already in use | `python manage.py runserver 8001 --settings=demo_settings` |
+| Module not found | Activate your virtual environment, then `pip install -r backend/requirements-demo.txt` (from repository root) |
+| Frontend won't load data | Open the app through the Django server at `localhost:8000` |
+| Tests fail | Install `pytest` and the demo requirements; run the listed tests from `backend`. |
 
 ## 👩‍💻 Author
 **Priyanka Kaushal**: MCA, Thapar Institute of Engineering & Technology
