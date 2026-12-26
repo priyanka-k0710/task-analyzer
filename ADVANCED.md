@@ -1,6 +1,8 @@
 # Advanced Smart Task Analyzer
 
-This portfolio extension preserves Priyanka's original Django REST Framework task-scoring engine and its four strategies. The new daily planner and dashboard were prepared with AI assistance; the original algorithm remains in the preceding branch and is reused without changing its scoring formulas.
+This portfolio extension preserves Priyanka's original Django REST Framework task-scoring engine and its four strategies. The new daily planner and dashboard were prepared with AI assistance; the [original implementation](https://github.com/priyanka-k0710/task-analyzer/tree/716fcb0af6f3280463390e3312d0259f2559edea) is preserved in the Git history, and its scoring formulas are reused unchanged.
+
+**[Live demo](https://smart-task-analyzer-demo.onrender.com/)**.
 
 ## What's new
 
@@ -28,4 +30,4 @@ python -m pytest -q test_scoring.py test_demo.py test_planner.py
 python manage.py runserver 8000 --settings=demo_settings
 ```
 
-Visit http://127.0.0.1:8000/. Docker and Render configuration remain compatible with the existing one-service deployment on this branch.
+Visit http://127.0.0.1:8000/. Docker and Render configuration remain compatible with the existing one-service deployment. The public app is deployed from `mirai-demo`; `main` contains the same application and updated documentation.
